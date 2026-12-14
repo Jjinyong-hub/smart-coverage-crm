@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>스마트 보장분석 CRM - 맞춤 리모델링 스튜디오</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Noto Sans KR', sans-serif; background-color: #f1f5f9; color: #0f172a; }
+    .card { background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04); }
+    .badge-grade-1 { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+    .badge-grade-2 { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+    .badge-grade-3 { background: #dbeafe; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-grade-4 { background: #d1fae5; color: #047857; border: 1px solid #a7f3d0; }
+    .progress-bar-fill { transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff; }
+      .card { box-shadow: none; border: 1px solid #cbd5e1; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+
+  <!-- 상단 헤더 -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-lg shadow">
+          <i class="fa-solid fa-shield-heart"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight flex items-center gap-2">
+            스마트 보장분석 CRM
+            <span class="text-[11px] bg-blue-500/20 text-blue-300 border border-blue-400/30 px-2 py-0.5 rounded-full font-medium">2026.12 최신기준</span>
+          </h1>
+          <p class="text-[11px] text-slate-400 hidden sm:block">캡쳐 특약 추출·편집 · 누적 기록 · 4단계 등급 진단 & 상품 설계</p>
+        </div>
+      </div>
+
+      <!-- 관리 고객 버튼 & 새 고객 등록 -->
+      <div class="flex items-center gap-2">
+        <button onclick="openCustomerModal()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg border border-slate-700 flex items-center gap-2 transition">
+          <i class="fa-solid fa-address-book text-blue-400"></i>
+          <span>관리 고객</span>
+          <span id="customerCountBadge" class="bg-blue-600 text-white text-[11px] font-extrabold px-1.5 py-0.2 rounded-full">1</span>
+        </button>
+        <button onclick="createNewCustomer()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-user-plus"></i><span>새 고객 등록</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 관리 고객 모달 -->
+  <div id="customerModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-address-book text-blue-400"></i>
+          <h3 class="font-bold text-base">저장된 관리 고객 목록</h3>
+        </div>
+        <button onclick="closeCustomerModal()" class="text-slate-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-4 border-b border-slate-200 bg-slate-50 flex items-center gap-2">
+        <div class="relative flex-1">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+          <input type="text" id="customerSearchInput" oninput="renderCustomerModalList()" placeholder="고객명 또는 생년월일 검색..." class="w-full bg-white border border-slate-300 rounded-lg pl-8 pr-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-blue-500" />
+        </div>
+        <button onclick="createNewCustomer(); closeCustomerModal();" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg whitespace-nowrap">
+          + 새 고객 추가
+        </button>
+      </div>
+      <div id="customerModalList" class="p-4 overflow-y-auto space-y-2.5 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- 메인 컨테이너 -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+
+    <!-- 1. 고객 기본정보 카드 -->
+    <section class="card p-5 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+          <span class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 text-xs font-extrabold flex items-center justify-center">1</span>
+          고객 기본정보 및 적정 보험료 산출
+        </h2>
+        <div class="flex items-center gap-2 no-print">
+          <span class="text-xs text-slate-500">현재 선택됨: <strong id="activeCustomerHeaderName" class="text-blue-700">신규 고객님</strong></span>
+          <button onclick="saveAndRecalc(true)" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
+            <i class="fa-solid fa-floppy-disk mr-1"></i>고객정보 저장
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">고객명 / 별칭</label>
+          <input type="text" id="custName" oninput="saveAndRecalc()" placeholder="예: 김민수 고객님" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">생년월일 (8자리)</label>
+          <input type="text" id="custBirth" oninput="saveAndRecalc()" placeholder="19920515" maxlength="8" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">성별</label>
+          <select id="custGender" onchange="saveAndRecalc()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
+            <option value="M">남성</option>
+            <option value="F">여성</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">직업 위험급수</label>
+          <select id="custJobGrade" onchange="saveAndRecalc()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
+            <option value="1">1급 (사무·관리직)</option>
+            <option value="2">2급 (영업·운전·경작업)</option>
+            <option value="3">3급 (현장·생산·건설직)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">월 세후소득 (만원)</label>
+          <input type="number" id="custIncome" oninput="saveAndRecalc()" placeholder="350" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">기혼 / 운전 여부</label>
+          <div class="flex gap-1.5">
+            <select id="custMarried" onchange="saveAndRecalc()" class="w-1/2 rounded-lg border border-slate-300 px-2 py-2 text-xs focus:border-blue-500 focus:outline-none">
+              <option value="N">미혼</option>
+              <option value="Y">기혼</option>
+            </select>
+            <select id="custDriver" onchange="saveAndRecalc()" class="w-1/2 rounded-lg border border-slate-300 px-2 py-2 text-xs focus:border-blue-500 focus:outline-none">
+              <option value="Y">운전함</option>
+              <option value="N">비운전</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 자동 산출 요약 바 -->
+      <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+        <div class="flex flex-wrap items-center gap-4">
+          <span class="text-slate-600">기준일(2026.12.14): <strong id="ageDisplay" class="text-slate-900">만 36세 (보험나이 37세)</strong></span>
+          <span class="text-slate-600">적정 보장성 보험료(소득 7~10%): <strong id="idealPremiumDisplay" class="text-blue-700">24.5만 ~ 35.0만원</strong></span>
+        </div>
+        <div class="text-slate-600">
+          현재 월 납입 보험료: <strong id="currentPremiumDisplay" class="text-slate-900">0원</strong>
+          <span id="premiumStatusBadge" class="ml-1.5 px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">분석 대기</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 기가입 보험 등록 (캡쳐 추출 -> 편집 -> 확정 적용 후 다음 보험 연속 추출) -->
+    <section class="card p-5 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+          <span class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 text-xs font-extrabold flex items-center justify-center">2</span>
+          기가입 보험 등록 (캡쳐 추출 → 내용 편집 → 확정 적용 후 다음 보험 연속 추출)
+        </h2>
+
+        <!-- 탭 전환 버튼 -->
+        <div class="flex rounded-xl bg-slate-100 p-1 text-xs font-bold no-print">
+          <button id="tabBtnCapture" onclick="switchInputTab('capture')" class="px-3.5 py-1.5 rounded-lg bg-white text-blue-700 shadow-sm transition">
+            <i class="fa-solid fa-images mr-1"></i>캡쳐 추출 및 계약 누적 관리
+          </button>
+          <button id="tabBtnManual" onclick="switchInputTab('manual')" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">
+            <i class="fa-solid fa-sliders mr-1"></i>항목별 합산 금액 직접 조정
+          </button>
+        </div>
+      </div>
+
+      <!-- 탭 A: 캡쳐 추출 -> 편집 -> 확정 적용 -->
+      <div id="tabCapture" class="space-y-5">
+        <!-- STEP A: 캡쳐 업로드 영역 -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3 no-print">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-slate-800">
+              <span class="bg-blue-600 text-white px-2 py-0.5 rounded mr-1.5">STEP 1</span>
+              한 개 보험상품의 캡쳐 이미지들을 올리고 추출하세요 (다크모드·일반화면 자동 지원)
+            </span>
+            <span class="text-[11px] text-slate-500">화면 캡쳐 후 <kbd class="px-1.5 py-0.5 bg-white border rounded">Ctrl+V</kbd> 붙여넣기 가능</span>
+          </div>
+
+          <div id="dropZone" onclick="document.getElementById('captureFiles').click()"
+               class="border-2 border-dashed border-slate-300 hover:border-blue-500 bg-white hover:bg-blue-50/30 rounded-xl p-5 text-center cursor-pointer transition">
+            <input type="file" id="captureFiles" accept="image/*" multiple class="hidden" onchange="handleFilesSelected(this.files)" />
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-lg">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+              </div>
+              <div class="text-left">
+                <p class="text-xs sm:text-sm font-bold text-slate-800">여기를 클릭하거나 보험 캡쳐 이미지 여러 장을 끌어다 놓으세요</p>
+                <p class="text-[11px] text-slate-500">상품명·보험료 화면 + 특약 상세 화면을 함께 올리면 한 번에 병합 추출됩니다.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 첨부된 캡쳐 이미지 갤러리 -->
+          <div id="capturePreviewWrapper" class="hidden space-y-3 pt-1">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-700">현재 대기 중인 캡쳐 (<span id="captureCount" class="text-blue-600">0</span>장)</span>
+              <div class="flex items-center gap-2">
+                <button onclick="clearAllCaptures()" class="text-xs text-slate-500 hover:text-rose-600 font-medium px-2.5 py-1.5 rounded-lg bg-white border border-slate-200">
+                  <i class="fa-solid fa-trash-can mr-1"></i>대기 이미지 비우기
+                </button>
+                <button id="analyzeCapturesBtn" onclick="analyzeCapturedImages()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-lg shadow-sm flex items-center gap-1.5 transition">
+                  <i class="fa-solid fa-wand-magic-sparkles"></i>이미지에서 보험내용 추출하기
+                </button>
+              </div>
+            </div>
+            <div id="captureGallery" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 gap-2.5"></div>
+          </div>
+        </div>
+
+        <!-- STEP B: 추출된 보험 내용 검토 및 인라인 수정 편집기 -->
+        <div id="stagingEditorBox" class="hidden rounded-2xl border-2 border-amber-400 bg-amber-50/40 p-4 sm:p-5 space-y-4 no-print">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="bg-amber-500 text-white text-xs font-extrabold px-2 py-0.5 rounded">STEP 2</span>
+              <h3 class="text-sm font-extrabold text-slate-900">추출된 보험내용 확인 및 수정 (오인식된 글자나 금액을 자유롭게 고치세요)</h3>
+            </div>
+            <button onclick="discardStagingContract()" class="text-xs text-slate-500 hover:text-rose-600 font-semibold">편집 취소</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
+            <div class="sm:col-span-3">
+              <label class="block font-bold text-slate-700 mb-1">보험사명</label>
+              <input type="text" id="stgCompany" placeholder="예: 삼성화재" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
+            </div>
+            <div class="sm:col-span-6">
+              <label class="block font-bold text-slate-700 mb-1">보험상품명</label>
+              <input type="text" id="stgProduct" placeholder="예: 삼성화재 무배당 다이렉트 실손의료비보험" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block font-bold text-slate-700 mb-1">월 보험료 (원)</label>
+              <input type="number" id="stgPremiumWon" placeholder="예: 24764" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-bold text-blue-700" />
+            </div>
+          </div>
+
+          <!-- 추출된 특약 리스트 편집 테이블 -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-slate-800">보장내역 (특약명 및 가입금액 수정/추가/삭제)</span>
+              <button onclick="addStagingItemRow()" class="text-xs bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold px-2.5 py-1 rounded-lg">
+                + 특약 줄 추가
+              </button>
+            </div>
+            <div id="stagingItemsContainer" class="space-y-1.5"></div>
+          </div>
+
+          <!-- 확정 적용 버튼 -->
+          <div class="pt-3 border-t border-amber-200 flex flex-wrap items-center justify-between gap-3">
+            <p class="text-[11px] text-slate-600">
+              <i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>
+              <strong>[이 보험 확정 적용]</strong>을 누르면 아래 가입 목록에 영구 기록되며, 위 대기 이미지는 비워져 <strong>다음 보험 캡쳐를 바로 추출</strong>할 수 있습니다.
+            </p>
+            <button onclick="commitStagingContract()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold px-5 py-2.5 rounded-xl shadow flex items-center gap-2 transition">
+              <i class="fa-solid fa-check-double"></i>이 보험 확정 적용 (기록 후 다음 보험 추출)
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP C: 확정 기록된 보유 보험 목록 (이미지 삭제와 무관하게 영구 유지) -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs sm:text-sm font-extrabold text-slate-800">
+                <i class="fa-solid fa-folder-open mr-1.5 text-emerald-600"></i>확정 기록된 고객 가입 보험 목록 (<span id="committedContractCount" class="text-blue-600">0</span>건)
+              </span>
+              <span class="text-[11px] text-slate-500 hidden sm:inline">· 대기 이미지를 지워도 이 목록의 데이터는 유지됩니다.</span>
+            </div>
+            <button onclick="startBlankStagingContract()" class="text-xs bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold px-3 py-1.5 rounded-lg transition no-print">
+              + 새 보험 직접 작성하기
+            </button>
+          </div>
+          <div id="contractListContainer" class="space-y-3">
+            <p class="text-xs text-slate-400 py-4 text-center">아직 확정 적용된 보험이 없습니다. 위에서 캡쳐 이미지를 추출한 뒤 [이 보험 확정 적용]을 눌러주세요.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 탭 B: 항목별 합산 금액 직접 조정 -->
+      <div id="tabManual" class="hidden space-y-4">
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
+          <i class="fa-solid fa-circle-info mr-1"></i>확정된 계약 목록에서 자동 합산된 담보 금액을 수동으로 미세 조정할 때 사용하세요.
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <label class="block text-xs font-bold text-slate-700 mb-1">총 월 납입 보험료 (원)</label>
+            <input type="number" id="covMonthlyPremiumWon" oninput="saveAndRecalc()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-semibold" />
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <label class="block text-xs font-bold text-slate-700 mb-1">실손의료비 세대</label>
+            <select id="covSilson" onchange="saveAndRecalc()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-semibold">
+              <option value="none">미가입</option>
+              <option value="1">1세대 구실손 (~2009.09)</option>
+              <option value="2">2세대 표준화실손 (~2017.03)</option>
+              <option value="3">3세대 착한실손 (~2021.06)</option>
+              <option value="4">4세대 실손 (2021.07~)</option>
+            </select>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <label class="block text-xs font-bold text-slate-700 mb-1">일반암 진단비 (만원)</label>
+            <input type="number" id="covCancer" oninput="saveAndRecalc()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-semibold" />
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <label class="block text-xs font-bold text-slate-700 mb-1">유사암 진단비 (만원)</label>
+            <input type="number" id="covSimilarCancer" oninput="saveAndRecalc()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-semibold" />
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-bold text-slate-700">뇌혈관 진단비 (만원)</label>
+              <select id="covBrainScope" onchange="saveAndRecalc()" class="text-[11px] bg-white border border-slate-300 rounded px-1.5 py-0.5">
+                <option value="broad">뇌혈관질환(넓음)</option>
+                <option value="stroke">뇌졸중(중간)</option>
+                <option value="hemorrhage">뇌출혈만(좁음)</option>
+              </select>
+            </div>
+            <input type="number" id="covBrain" oninput="saveAndRecalc()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-semibold" />
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-bold text-slate-700">심장 진단비 (만원)</label>
+              <select id="covHeartScope" onchange="saveAndRecalc()" class="text-[11px] bg-white border border-slate-300 rounded px-1.5 py-0.5">
+                <option value="broad">허혈성심장(넓음)</option>
+                <option value="ami">급성심근경색만(좁음)</option>
+              </select>
+            </div>
+            <input type="number" id="covHeart" oninput="saveAndRecalc()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-semibold" />
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <label class="block text-xs font-bold text-slate-700 mb-1">암·순환계 주요치료비 (만원)</label>
+            <input type="number" id="covMajorTreat" oninput="saveAndRecalc()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-semibold" />
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <label class="block text-xs font-bold text-slate-700 mb-1">질병·상해 수술비 (만원)</label>
+            <input type="number" id="covSurgery" oninput="saveAndRecalc()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-semibold" />
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <label class="block text-xs font-bold text-slate-700 mb-1">상해·질병 후유장해 (만원)</label>
+            <input type="number" id="covDisability" oninput="saveAndRecalc()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-semibold" />
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <label class="block text-xs font-bold text-slate-700 mb-1">일상생활배상책임</label>
+            <select id="covLiability" onchange="saveAndRecalc()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-semibold">
+              <option value="Y">가입 (1억원 한도)</option>
+              <option value="N">미가입</option>
+            </select>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <label class="block text-xs font-bold text-slate-700 mb-1">운전자보험 (형사합의·변호사)</label>
+            <select id="covDriverIns" onchange="saveAndRecalc()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-semibold">
+              <option value="2024">가입 (최신 2억 한도)</option>
+              <option value="old">구형 (3천만~1억 이하)</option>
+              <option value="N">미가입</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 현재 보장 등급 & 목표 등급 선택 + 항목별 충족률 -->
+    <section class="card p-5 sm:p-6">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-200">
+        <div>
+          <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">CURRENT COVERAGE GRADE</span>
+          <div class="flex flex-wrap items-center gap-3 mt-1">
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">현재 보장 진단:</h2>
+            <span id="currentGradeBadge" class="px-3.5 py-1 rounded-full text-sm sm:text-base font-extrabold badge-grade-1">
+              1등급 · 최소보장형 (20점)
+            </span>
+          </div>
+          <p id="currentGradeSummary" class="text-xs sm:text-sm text-slate-600 mt-1.5">
+            실손의료비 외에 3대 질병 진단비와 치료비 보완이 필요합니다.
+          </p>
+        </div>
+
+        <!-- 4종 목표 등급 선택 컨트롤 -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 no-print">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-extrabold text-slate-700"><i class="fa-solid fa-bullseye text-blue-600 mr-1"></i>목표 보장 등급 선택 (기준 변경)</span>
+            <span class="text-[11px] text-slate-500">클릭 시 부족담보·추천상품·설계표 즉시 변경</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="targetGradeButtons">
+            <button onclick="setTargetGrade(1)" data-grade="1" class="target-grade-btn px-3 py-2 rounded-xl border text-left transition">
+              <div class="text-[11px] font-bold opacity-75">1등급</div>
+              <div class="text-xs font-extrabold">최소보장형</div>
+            </button>
+            <button onclick="setTargetGrade(2)" data-grade="2" class="target-grade-btn px-3 py-2 rounded-xl border text-left transition">
+              <div class="text-[11px] font-bold opacity-75">2등급</div>
+              <div class="text-xs font-extrabold">가성비형</div>
+            </button>
+            <button onclick="setTargetGrade(3)" data-grade="3" class="target-grade-btn px-3 py-2 rounded-xl border text-left transition">
+              <div class="text-[11px] font-bold opacity-75">3등급</div>
+              <div class="text-xs font-extrabold">평균보장형</div>
+            </button>
+            <button onclick="setTargetGrade(4)" data-grade="4" class="target-grade-btn px-3 py-2 rounded-xl border text-left transition">
+              <div class="text-[11px] font-bold opacity-75">4등급</div>
+              <div class="text-xs font-extrabold">든든보장형</div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 항목별 보유 vs 목표 한도 그래프 -->
+      <div class="mt-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-slate-800">
+            담보별 현재 가입금액 vs <span id="targetGradeTitleSpan" class="text-blue-700">3등급 (평균보장형)</span> 목표 기준
+          </h3>
+          <span class="text-xs text-slate-500">단위: 만원 / 가입여부</span>
+        </div>
+        <div id="coverageBarsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3.5"></div>
+      </div>
+    </section>
+
+    <!-- 4. 부족 항목 진단 및 추천 보험상품 + 상세 특약 설계표 -->
+    <section class="card p-5 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-xs font-extrabold flex items-center justify-center">4</span>
+            추천 보험상품 및 상세 보장(특약) 설계 가이드
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">2026년 12월 기준 주력 상품명과 함께 실제 청약 설계 시 구성할 담보명·가입금액·납기/만기를 안내합니다.</p>
+        </div>
+
+        <div class="flex items-center gap-2 no-print">
+          <button onclick="copyKakaoReport()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-extrabold px-3.5 py-2 rounded-lg flex items-center gap-1.5 shadow-sm transition">
+            <i class="fa-solid fa-comment"></i>카톡 상담 리포트 복사
+          </button>
+          <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-print"></i>PDF / 인쇄
+          </button>
+        </div>
+      </div>
+
+      <div id="recommendationsContainer" class="space-y-5"></div>
+    </section>
+  </main>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs sm:text-sm font-semibold px-4 py-3 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+  </div>
+
+  <script>
+    const BASE_DATE = new Date('2026-12-14T00:00:00');
+
+    const GRADE_TARGETS = {
+      1: {
+        name: '최소보장형',
+        label: '1등급 · 최소보장형',
+        desc: '실손의료비와 필수 3대 진단비 최소 방어선 구축',
+        cancer: 2000,
+        similarCancer: 400,
+        brain: 1000,
+        heart: 1000,
+        majorTreat: 0,
+        surgery: 100,
+        disability: 1000
+      },
+      2: {
+        name: '가성비형',
+        label: '2등급 · 가성비형',
+        desc: '합리적 보험료로 3대 질병 진단비 및 수술·배상책임 균형 확보',
+        cancer: 3000,
+        similarCancer: 1000,
+        brain: 1500,
+        heart: 1500,
+        majorTreat: 1000,
+        surgery: 200,
+        disability: 3000
+      },
+      3: {
+        name: '평균보장형',
+        label: '3등급 · 평균보장형',
+        desc: '비급여 항암·순환계 주요치료비와 넓은 범위 3대 진단비 표준 완성',
+        cancer: 5000,
+        similarCancer: 1500,
+        brain: 2000,
+        heart: 2000,
+        majorTreat: 2000,
+        surgery: 300,
+        disability: 5000
+      },
+      4: {
+        name: '든든보장형',
+        label: '4등급 · 든든보장형',
+        desc: '고액암·전이암·순환계 집중치료비 및 후유장해까지 빈틈없는 VIP 플랜',
+        cancer: 8000,
+        similarCancer: 2000,
+        brain: 3000,
+        heart: 3000,
+        majorTreat: 4000,
+        surgery: 500,
+        disability: 10000
+      }
+    };
+
+    let customers = [];
+    let currentCustomerId = null;
+    let uploadedCaptures = [];
+    // 현재 추출/편집 중인 임시 계약 객체
+    let stagingContract = null; // { editingIndex: number|null, company, product, premiumWon, items: [{renewable, name, amountText}] }
+
+    function makeEmptyCustomer(name = '신규 고객님') {
+      return {
+        id: 'cust_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        name,
+        birth: '19900101',
+        gender: 'M',
+        jobGrade: '1',
+        income: 350,
+        married: 'N',
+        driver: 'Y',
+        targetGrade: 3,
+        contracts: [],
+        coverage: {
+          monthlyPremiumWon: 0,
+          silson: 'none',
+          cancer: 0,
+          similarCancer: 0,
+          brain: 0,
+          brainScope: 'broad',
+          heart: 0,
+          heartScope: 'broad',
+          majorTreat: 0,
+          surgery: 0,
+          disability: 0,
+          liability: 'N',
+          driverIns: 'N'
+        }
+      };
+    }
+
+    function init() {
+      const saved = localStorage.getItem('smart_coverage_crm_v4');
+      if (saved) {
+        try {
+          customers = JSON.parse(saved);
+        } catch (e) {
+          customers = [makeEmptyCustomer()];
+        }
+      } else {
+        customers = [makeEmptyCustomer()];
+      }
+      if (!customers.length) customers = [makeEmptyCustomer()];
+
+      currentCustomerId = customers[0].id;
+      updateCustomerCountBadge();
+      loadCustomerToForm(currentCustomerId);
+      setupDragAndPaste();
+    }
+
+    function saveStorage() {
+      localStorage.setItem('smart_coverage_crm_v4', JSON.stringify(customers));
+      updateCustomerCountBadge();
+    }
+
+    function updateCustomerCountBadge() {
+      document.getElementById('customerCountBadge').textContent = customers.length;
+    }
+
+    function getCurrentCustomer() {
+      return customers.find(c => c.id === currentCustomerId) || customers[0];
+    }
+
+    // 관리 고객 모달
+    function openCustomerModal() {
+      document.getElementById('customerModal').classList.remove('hidden');
+      document.getElementById('customerModal').classList.add('flex');
+      renderCustomerModalList();
+    }
+
+    function closeCustomerModal() {
+      document.getElementById('customerModal').classList.add('hidden');
+      document.getElementById('customerModal').classList.remove('flex');
+    }
+
+    function renderCustomerModalList() {
+      const q = (document.getElementById('customerSearchInput').value || '').trim().toLowerCase();
+      const filtered = customers.filter(c =>
+        (c.name || '').toLowerCase().includes(q) || (c.birth || '').includes(q)
+      );
+
+      const listEl = document.getElementById('customerModalList');
+      if (!filtered.length) {
+        listEl.innerHTML = `<p class="text-center text-xs text-slate-400 py-8">검색된 고객이 없습니다.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(c => {
+        const { grade, score } = evaluateCurrentGrade(c);
+        const gInfo = GRADE_TARGETS[grade];
+        const isCurrent = c.id === currentCustomerId;
+        const contractCount = (c.contracts || []).length;
+        return `
+          <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border ${isCurrent ? 'border-blue-500 bg-blue-50/50' : 'border-slate-200 bg-white hover:bg-slate-50'} transition">
+            <div class="cursor-pointer flex-1" onclick="selectCustomerFromModal('${c.id}')">
+              <div class="flex items-center gap-2">
+                <span class="font-extrabold text-sm text-slate-900">${c.name || '이름없음'}</span>
+                <span class="text-xs text-slate-500">(${c.birth || '생년미상'} · ${c.gender === 'F' ? '여' : '남'})</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold badge-grade-${grade}">${gInfo.name} ${score}점</span>
+                ${isCurrent ? '<span class="text-[10px] font-bold text-blue-600 bg-blue-100 px-1.5 py-0.5 rounded">현재 선택</span>' : ''}
+              </div>
+              <div class="text-xs text-slate-500 mt-1">
+                확정 보험 ${contractCount}건 · 월 보험료 ${(c.coverage.monthlyPremiumWon || 0).toLocaleString()}원 · 목표: ${GRADE_TARGETS[c.targetGrade || 3].name}
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="selectCustomerFromModal('${c.id}')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">불러오기</button>
+              <button onclick="deleteCustomerById('${c.id}')" title="삭제" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-rose-600 text-slate-500 hover:text-white text-xs transition">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectCustomerFromModal(id) {
+      currentCustomerId = id;
+      uploadedCaptures = [];
+      stagingContract = null;
+      renderCaptureGallery();
+      renderStagingEditor();
+      loadCustomerToForm(id);
+      closeCustomerModal();
+      showToast('선택한 고객 정보를 불러왔습니다.');
+    }
+
+    function createNewCustomer() {
+      const newCust = makeEmptyCustomer('신규 고객 ' + (customers.length + 1));
+      customers.unshift(newCust);
+      currentCustomerId = newCust.id;
+      uploadedCaptures = [];
+      stagingContract = null;
+      renderCaptureGallery();
+      renderStagingEditor();
+      saveStorage();
+      loadCustomerToForm(currentCustomerId);
+      showToast('새 고객 카드가 생성되었습니다.');
+    }
+
+    function deleteCustomerById(id) {
+      if (customers.length <= 1) {
+        showToast('최소 1명의 고객 카드는 유지해야 합니다.');
+        return;
+      }
+      customers = customers.filter(c => c.id !== id);
+      if (currentCustomerId === id) {
+        currentCustomerId = customers[0].id;
+        loadCustomerToForm(currentCustomerId);
+      }
+      saveStorage();
+      renderCustomerModalList();
+      showToast('고객 정보가 삭제되었습니다.');
+    }
+
+    function loadCustomerToForm(id) {
+      const c = customers.find(item => item.id === id);
+      if (!c) return;
+
+      document.getElementById('activeCustomerHeaderName').textContent = c.name || '이름없음';
+      document.getElementById('custName').value = c.name || '';
+      document.getElementById('custBirth').value = c.birth || '';
+      document.getElementById('custGender').value = c.gender || 'M';
+      document.getElementById('custJobGrade').value = c.jobGrade || '1';
+      document.getElementById('custIncome').value = c.income || 0;
+      document.getElementById('custMarried').value = c.married || 'N';
+      document.getElementById('custDriver').value = c.driver || 'Y';
+
+      syncCoverageInputsFromCustomer(c);
+      renderContractsList(c);
+      recalculateAndRender();
+    }
+
+    function syncCoverageInputsFromCustomer(c) {
+      const cov = c.coverage;
+      document.getElementById('covMonthlyPremiumWon').value = cov.monthlyPremiumWon || 0;
+      document.getElementById('covSilson').value = cov.silson || 'none';
+      document.getElementById('covCancer').value = cov.cancer || 0;
+      document.getElementById('covSimilarCancer').value = cov.similarCancer || 0;
+      document.getElementById('covBrain').value = cov.brain || 0;
+      document.getElementById('covBrainScope').value = cov.brainScope || 'broad';
+      document.getElementById('covHeart').value = cov.heart || 0;
+      document.getElementById('covHeartScope').value = cov.heartScope || 'broad';
+      document.getElementById('covMajorTreat').value = cov.majorTreat || 0;
+      document.getElementById('covSurgery').value = cov.surgery || 0;
+      document.getElementById('covDisability').value = cov.disability || 0;
+      document.getElementById('covLiability').value = cov.liability || 'N';
+      document.getElementById('covDriverIns').value = cov.driverIns || 'N';
+    }
+
+    function saveAndRecalc(explicitToast = false) {
+      const c = getCurrentCustomer();
+      c.name = document.getElementById('custName').value;
+      c.birth = document.getElementById('custBirth').value;
+      c.gender = document.getElementById('custGender').value;
+      c.jobGrade = document.getElementById('custJobGrade').value;
+      c.income = Number(document.getElementById('custIncome').value) || 0;
+      c.married = document.getElementById('custMarried').value;
+      c.driver = document.getElementById('custDriver').value;
+
+      document.getElementById('activeCustomerHeaderName').textContent = c.name || '이름없음';
+
+      c.coverage = {
+        monthlyPremiumWon: Number(document.getElementById('covMonthlyPremiumWon').value) || 0,
+        silson: document.getElementById('covSilson').value,
+        cancer: Number(document.getElementById('covCancer').value) || 0,
+        similarCancer: Number(document.getElementById('covSimilarCancer').value) || 0,
+        brain: Number(document.getElementById('covBrain').value) || 0,
+        brainScope: document.getElementById('covBrainScope').value,
+        heart: Number(document.getElementById('covHeart').value) || 0,
+        heartScope: document.getElementById('covHeartScope').value,
+        majorTreat: Number(document.getElementById('covMajorTreat').value) || 0,
+        surgery: Number(document.getElementById('covSurgery').value) || 0,
+        disability: Number(document.getElementById('covDisability').value) || 0,
+        liability: document.getElementById('covLiability').value,
+        driverIns: document.getElementById('covDriverIns').value
+      };
+
+      saveStorage();
+      recalculateAndRender();
+      if (explicitToast) showToast(`[${c.name}] 고객 정보가 저장되었습니다.`);
+    }
+
+    function setTargetGrade(grade) {
+      const c = getCurrentCustomer();
+      c.targetGrade = grade;
+      saveStorage();
+      recalculateAndRender();
+    }
+
+    function switchInputTab(tab) {
+      const capDiv = document.getElementById('tabCapture');
+      const manDiv = document.getElementById('tabManual');
+      const btnCap = document.getElementById('tabBtnCapture');
+      const btnMan = document.getElementById('tabBtnManual');
+
+      if (tab === 'capture') {
+        capDiv.classList.remove('hidden');
+        manDiv.classList.add('hidden');
+        btnCap.className = 'px-3.5 py-1.5 rounded-lg bg-white text-blue-700 shadow-sm transition';
+        btnMan.className = 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      } else {
+        capDiv.classList.add('hidden');
+        manDiv.classList.remove('hidden');
+        btnMan.className = 'px-3.5 py-1.5 rounded-lg bg-white text-blue-700 shadow-sm transition';
+        btnCap.className = 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      }
+    }
+
+    function setupDragAndPaste() {
+      const dropZone = document.getElementById('dropZone');
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('border-blue-500', 'bg-blue-50');
+      });
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('border-blue-500', 'bg-blue-50');
+      });
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('border-blue-500', 'bg-blue-50');
+        if (e.dataTransfer.files && e.dataTransfer.files.length) {
+          handleFilesSelected(e.dataTransfer.files);
+        }
+      });
+
+      window.addEventListener('paste', (e) => {
+        const items = e.clipboardData?.items;
+        if (!items) return;
+        const files = [];
+        for (let i = 0; i < items.length; i++) {
+          if (items[i].type.startsWith('image/')) {
+            const f = items[i].getAsFile();
+            if (f) files.push(f);
+          }
+        }
+        if (files.length) {
+          switchInputTab('capture');
+          handleFilesSelected(files);
+          showToast(`클립보드 캡쳐 이미지 ${files.length}장이 추가되었습니다.`);
+        }
+      });
+    }
+
+    function handleFilesSelected(fileList) {
+      const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+      if (!files.length) return;
+
+      const remain = 10 - uploadedCaptures.length;
+      const targetFiles = files.slice(0, remain);
+
+      targetFiles.forEach((file, index) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          uploadedCaptures.push({
+            id: 'cap_' + Date.now() + '_' + index + '_' + Math.random().toString(36).slice(2, 6),
+            dataUrl: ev.target.result,
+            name: file.name || `캡쳐화면_${uploadedCaptures.length + 1}.png`
+          });
+          renderCaptureGallery();
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function removeCapture(id) {
+      uploadedCaptures = uploadedCaptures.filter(item => item.id !== id);
+      renderCaptureGallery();
+    }
+
+    // 대기 이미지 비우기 (확정 기록된 계약 목록에는 전혀 영향을 주지 않음)
+    function clearAllCaptures() {
+      uploadedCaptures = [];
+      document.getElementById('captureFiles').value = '';
+      renderCaptureGallery();
+      showToast('대기 중인 캡쳐 이미지를 비웠습니다. 확정 기록된 보험은 유지됩니다.');
+    }
+
+    function renderCaptureGallery() {
+      const wrapper = document.getElementById('capturePreviewWrapper');
+      const gallery = document.getElementById('captureGallery');
+      const countSpan = document.getElementById('captureCount');
+
+      if (!uploadedCaptures.length) {
+        wrapper.classList.add('hidden');
+        gallery.innerHTML = '';
+        countSpan.textContent = '0';
+        return;
+      }
+
+      wrapper.classList.remove('hidden');
+      countSpan.textContent = uploadedCaptures.length;
+      gallery.innerHTML = uploadedCaptures.map((cap, idx) => `
+        <div class="relative group rounded-xl overflow-hidden border border-slate-300 bg-white aspect-[3/4] shadow-sm">
+          <img src="${cap.dataUrl}" alt="${cap.name}" class="w-full h-full object-cover" />
+          <span class="absolute top-1.5 left-1.5 bg-slate-900/80 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">#${idx + 1}</span>
+          <button onclick="removeCapture('${cap.id}')" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-rose-600 text-white text-xs flex items-center justify-center opacity-90 hover:opacity-100 shadow">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+          <div class="absolute bottom-0 inset-x-0 bg-slate-900/75 text-white text-[10px] px-2 py-1 truncate">${cap.name}</div>
+        </div>
+      `).join('');
+    }
+
+    // 다크모드 및 저대비 모바일 캡쳐 이미지 전처리 (2배 확대 + 다크모드 반전 + 이진화 대비 강화)
+    function preprocessImageForOCR(dataUrl) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const scale = img.width < 1100 ? 1.8 : 1.2;
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const d = imgData.data;
+
+          let totalLum = 0;
+          let count = 0;
+          for (let i = 0; i < d.length; i += 16) {
+            totalLum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            count++;
+          }
+          const avgLum = totalLum / Math.max(1, count);
+          const isDark = avgLum < 125;
+
+          for (let i = 0; i < d.length; i += 4) {
+            let gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            if (isDark) gray = 255 - gray;
+            // 배경 노이즈 제거 및 글자 선명도 강화
+            if (gray > 185) gray = 255;
+            else if (gray < 130) gray = Math.max(0, gray * 0.65);
+            d[i] = d[i + 1] = d[i + 2] = gray;
+          }
+          ctx.putImageData(imgData, 0, 0);
+          resolve(canvas.toDataURL('image/png'));
+        };
+        img.src = dataUrl;
+      });
+    }
+
+    function formatWonToManwonStr(won) {
+      if (!won || isNaN(won)) return '';
+      if (won >= 10000) {
+        const man = won / 10000;
+        return (Number.isInteger(man) ? man.toLocaleString() : man.toFixed(1)) + '만원';
+      }
+      return won.toLocaleString() + '원';
+    }
+
+    // 내장 한글 OCR 일괄 추출 -> 스테이징 편집기로 전달
+    async function analyzeCapturedImages() {
+      if (!uploadedCaptures.length) {
+        showToast('먼저 추출할 캡쳐 이미지를 첨부해 주세요.');
+        return;
+      }
+
+      const btn = document.getElementById('analyzeCapturesBtn');
+      const originHtml = btn.innerHTML;
+      btn.disabled = true;
+
+      try {
+        let fullOcrText = '';
+        for (let i = 0; i < uploadedCaptures.length; i++) {
+          btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> 캡쳐 판독 중 (${i + 1}/${uploadedCaptures.length}장)...`;
+          const processedUrl = await preprocessImageForOCR(uploadedCaptures[i].dataUrl);
+          const result = await Tesseract.recognize(processedUrl, 'kor+eng');
+          fullOcrText += '\n' + (result.data.text || '');
+        }
+
+        const extracted = parseKoreanInsuranceOCR(fullOcrText);
+        stagingContract = {
+          editingIndex: null,
+          company: extracted.company,
+          product: extracted.product,
+          premiumWon: extracted.premiumWon,
+          items: extracted.items
+        };
+
+        renderStagingEditor();
+        document.getElementById('stagingEditorBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast(`추출 완료! 내용을 확인·수정하신 뒤 [이 보험 확정 적용]을 눌러주세요.`);
+      } catch (err) {
+        console.error(err);
+        showToast('판독 중 오류가 발생했습니다. [+ 새 보험 직접 작성하기]를 이용해 주세요.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originHtml;
+      }
+    }
+
+    // 한국 보험 앱 캡쳐 OCR 텍스트 정밀 파싱
+    function parseKoreanInsuranceOCR(rawText) {
+      const cleaned = rawText.replace(/\r/g, '');
+      const lines = cleaned.split('\n').map(l => l.trim()).filter(Boolean);
+
+      const companies = [
+        '삼성화재', 'DB손해보험', 'DB손보', '현대해상', 'KB손해보험', 'KB손보',
+        '메리츠화재', '한화손해보험', '한화손보', '흥국화재', '롯데손해보험',
+        '농협손해보험', 'NH손해보험', '삼성생명', '한화생명', '교보생명',
+        '신한라이프', '동양생명', '미래에셋생명', '우체국'
+      ];
+      let detectedCompany = '';
+      for (const comp of companies) {
+        if (cleaned.includes(comp)) {
+          detectedCompany = comp;
+          break;
+        }
+      }
+
+      // 상품명 감지 (보장내역 특약 줄 제외)
+      let detectedProduct = '';
+      for (const line of lines) {
+        const isSpecLine = line.includes('[') || /[0-9]{1,3}(?:,[0-9]{3})+\s*원/.test(line);
+        if (!isSpecLine && (line.includes('무배당') || line.includes('다이렉트') || line.includes('실손') || line.includes('종합보험') || line.includes('건강보험') || line.includes('운전자') || line.includes('어린이') || line.includes('종신'))) {
+          detectedProduct = line.replace(/[.]{2,}|…|[>〉›]/g, '').trim();
+          if (detectedProduct.endsWith('보')) detectedProduct += '험';
+          break;
+        }
+      }
+      if (!detectedProduct) {
+        detectedProduct = detectedCompany ? `${detectedCompany} 보험상품` : '신규 추출 보험상품';
+      }
+      if (!detectedCompany && detectedProduct) {
+        for (const comp of companies) {
+          if (detectedProduct.includes(comp)) {
+            detectedCompany = comp;
+            break;
+          }
+        }
+      }
+
+      // 월 보험료 감지 (대표 보험료: 3,000원 ~ 900,000원 사이이면서 5만/25만 같은 정액 가입금액이 아닌 값 우선)
+      let premiumWon = 0;
+      const wonMatches = cleaned.match(/([0-9]{1,3}(?:,[0-9]{3})+)\s*원/g) || [];
+      for (const m of wonMatches) {
+        const num = Number(m.replace(/[^0-9]/g, ''));
+        if (num >= 3000 && num <= 900000 && num % 10000 !== 0) {
+          premiumWon = num;
+          break;
+        }
+      }
+      if (!premiumWon) {
+        for (const m of wonMatches) {
+          const num = Number(m.replace(/[^0-9]/g, ''));
+          if (num >= 5000 && num <= 500000 && num !== 50000 && num !== 250000) {
+            premiumWon = num;
+            break;
+          }
+        }
+      }
+
+      // 줄바꿈으로 쪼개진 특약명과 금액 병합
+      const mergedLines = [];
+      for (let i = 0; i < lines.length; i++) {
+        const cur = lines[i];
+        const next = lines[i + 1] || '';
+        const hasMoneyCur = /[0-9]{1,3}(?:,[0-9]{3})+\s*원/.test(cur);
+        const hasMoneyNext = /[0-9]{1,3}(?:,[0-9]{3})+\s*원/.test(next);
+
+        if (!hasMoneyCur && hasMoneyNext && !next.includes('자동이체') && !next.includes('예상')) {
+          mergedLines.push(cur + ' ' + next);
+          i++;
+        } else {
+          mergedLines.push(cur);
+        }
+      }
+
+      const items = [];
+      const seen = new Set();
+
+      for (const line of mergedLines) {
+        if (line.includes('자동이체') || line.includes('예상') || line.includes('보험료 인상')) continue;
+        const amtMatch = line.match(/([0-9]{1,3}(?:,[0-9]{3})+)\s*원/);
+        if (!amtMatch) continue;
+
+        const wonVal = Number(amtMatch[1].replace(/[^0-9]/g, ''));
+        if (wonVal === premiumWon || wonVal < 10000) continue;
+
+        const isRenewable = line.includes('갱신');
+        let itemName = line
+          .replace(/\[?갱신형\]?/g, '')
+          .replace(amtMatch[0], '')
+          .replace(/[>〉›]/g, '')
+          .trim();
+
+        // 요약 화면의 2글자 카테고리명("상해", "질병")은 상세 특약명이 있을 경우 제외
+        if (itemName.length < 2) continue;
+        if ((itemName === '상해' || itemName === '질병') && mergedLines.some(l => l.includes('입원형') || l.includes('외래형') || l.includes('진단비'))) {
+          continue;
+        }
+
+        const dedupKey = itemName + '_' + wonVal;
+        if (seen.has(dedupKey)) continue;
+        seen.add(dedupKey);
+
+        items.push({
+          renewable: isRenewable,
+          name: itemName,
+          amountText: formatWonToManwonStr(wonVal)
+        });
+      }
+
+      if (!items.length) {
+        items.push({ renewable: false, name: '주요 보장 특약 (내용을 수정하세요)', amountText: '1,000만원' });
+      }
+
+      return {
+        company: detectedCompany || '보험사 입력',
+        product: detectedProduct,
+        premiumWon,
+        items
+      };
+    }
+
+    // 스테이징 편집기 렌더링
+    function renderStagingEditor() {
+      const box = document.getElementById('stagingEditorBox');
+      if (!stagingContract) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      box.classList.remove('hidden');
+      document.getElementById('stgCompany').value = stagingContract.company || '';
+      document.getElementById('stgProduct').value = stagingContract.product || '';
+      document.getElementById('stgPremiumWon').value = stagingContract.premiumWon || 0;
+
+      const container = document.getElementById('stagingItemsContainer');
+      container.innerHTML = stagingContract.items.map((it, idx) => `
+        <div class="grid grid-cols-12 gap-1.5 items-center bg-white border border-slate-200 rounded-lg p-1.5 text-xs">
+          <label class="col-span-2 sm:col-span-2 flex items-center justify-center gap-1 cursor-pointer select-none text-[11px] font-bold text-amber-700 bg-amber-50 py-1.5 rounded border border-amber-200">
+            <input type="checkbox" ${it.renewable ? 'checked' : ''} onchange="updateStagingItem(${idx}, 'renewable', this.checked)" />
+            <span>갱신형</span>
+          </label>
+          <input type="text" value="${escapeHtml(it.name)}" oninput="updateStagingItem(${idx}, 'name', this.value)" placeholder="특약명 (예: 실손의료비(질병입원형))"
+                 class="col-span-6 sm:col-span-7 border border-slate-300 rounded px-2.5 py-1.5 font-medium text-slate-800" />
+          <input type="text" value="${escapeHtml(it.amountText)}" oninput="updateStagingItem(${idx}, 'amountText', this.value)" placeholder="예: 5,000만원"
+                 class="col-span-3 sm:col-span-2 border border-slate-300 rounded px-2 py-1.5 font-extrabold text-blue-700 text-right" />
+          <button onclick="removeStagingItemRow(${idx})" title="줄 삭제" class="col-span-1 text-slate-400 hover:text-rose-600 py-1.5 text-center">
+            <i class="fa-solid fa-trash-can"></i>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function updateStagingItem(idx, field, val) {
+      if (!stagingContract || !stagingContract.items[idx]) return;
+      stagingContract.items[idx][field] = val;
+    }
+
+    function addStagingItemRow() {
+      if (!stagingContract) return;
+      stagingContract.items.push({ renewable: false, name: '', amountText: '1,000만원' });
+      renderStagingEditor();
+    }
+
+    function removeStagingItemRow(idx) {
+      if (!stagingContract) return;
+      stagingContract.items.splice(idx, 1);
+      renderStagingEditor();
+    }
+
+    function startBlankStagingContract() {
+      stagingContract = {
+        editingIndex: null,
+        company: '',
+        product: '',
+        premiumWon: 0,
+        items: [
+          { renewable: false, name: '', amountText: '1,000만원' }
+        ]
+      };
+      renderStagingEditor();
+      document.getElementById('stagingEditorBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function discardStagingContract() {
+      stagingContract = null;
+      renderStagingEditor();
+    }
+
+    // 확정 적용: 고객 계약 목록에 영구 기록 -> 대기 캡쳐 초기화 -> 담보 합산 재계산
+    function commitStagingContract() {
+      if (!stagingContract) return;
+      const company = document.getElementById('stgCompany').value.trim();
+      const product = document.getElementById('stgProduct').value.trim();
+      const premiumWon = Number(document.getElementById('stgPremiumWon').value) || 0;
+
+      if (!product) {
+        showToast('보험상품명을 입력해 주세요.');
+        return;
+      }
+
+      const cleanItems = stagingContract.items
+        .map(it => ({
+          renewable: !!it.renewable,
+          name: (it.name || '').trim(),
+          amountText: (it.amountText || '').trim()
+        }))
+        .filter(it => it.name.length > 0);
+
+      const finalRecord = {
+        company,
+        product,
+        premiumWon,
+        items: cleanItems
+      };
+
+      const c = getCurrentCustomer();
+      c.contracts = c.contracts || [];
+
+      if (stagingContract.editingIndex !== null && stagingContract.editingIndex >= 0) {
+        c.contracts[stagingContract.editingIndex] = finalRecord;
+      } else {
+        c.contracts.push(finalRecord);
+      }
+
+      // 확정된 모든 계약으로부터 고객 전체 보장 합계 자동 재산출
+      recomputeCoverageFromContracts(c);
+
+      // 편집기 및 대기 캡쳐 이미지 초기화 (다음 보험 연속 추출 준비)
+      stagingContract = null;
+      uploadedCaptures = [];
+      document.getElementById('captureFiles').value = '';
+
+      saveStorage();
+      renderCaptureGallery();
+      renderStagingEditor();
+      syncCoverageInputsFromCustomer(c);
+      renderContractsList(c);
+      recalculateAndRender();
+
+      showToast(`[${product}] 확정 기록 완료! 이제 다음 보험 캡쳐를 올려 추출할 수 있습니다.`);
+    }
+
+    // 이미 확정 기록된 계약 다시 편집하기
+    function editCommittedContract(idx) {
+      const c = getCurrentCustomer();
+      const target = c.contracts[idx];
+      if (!target) return;
+
+      stagingContract = {
+        editingIndex: idx,
+        company: target.company,
+        product: target.product,
+        premiumWon: target.premiumWon,
+        items: JSON.parse(JSON.stringify(target.items || []))
+      };
+      renderStagingEditor();
+      document.getElementById('stagingEditorBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast('선택한 계약을 편집창으로 불러왔습니다. 수정 후 [이 보험 확정 적용]을 누르세요.');
+    }
+
+    function removeCommittedContract(idx) {
+      const c = getCurrentCustomer();
+      c.contracts.splice(idx, 1);
+      recomputeCoverageFromContracts(c);
+      saveStorage();
+      syncCoverageInputsFromCustomer(c);
+      renderContractsList(c);
+      recalculateAndRender();
+      showToast('선택한 보험 계약이 목록에서 삭제되었습니다.');
+    }
+
+    // 문자열 금액("5,000만원", "1억원", "250,000원") -> 만원 단위 숫자 변환
+    function parseAmountTextToManwon(txt) {
+      if (!txt) return 0;
+      const clean = txt.replace(/,/g, '').trim();
+      const eokMatch = clean.match(/([0-9.]+)\s*억/);
+      if (eokMatch) return Math.round(Number(eokMatch[1]) * 10000);
+      const manMatch = clean.match(/([0-9.]+)\s*만/);
+      if (manMatch) return Math.round(Number(manMatch[1]));
+      const wonMatch = clean.match(/([0-9.]+)\s*원/);
+      if (wonMatch) return Math.round(Number(wonMatch[1]) / 10000);
+      const numOnly = Number(clean.replace(/[^0-9.]/g, ''));
+      return isNaN(numOnly) ? 0 : numOnly;
+    }
+
+    // 확정된 전체 계약 목록을 합산해 보장분석 수치에 자동 반영
+    function recomputeCoverageFromContracts(c) {
+      let totalWon = 0;
+      let silson = 'none';
+      let cancer = 0, similarCancer = 0, brain = 0, heart = 0, majorTreat = 0, surgery = 0, disability = 0;
+      let brainScope = 'hemorrhage';
+      let heartScope = 'ami';
+      let liability = 'N';
+      let driverIns = 'N';
+
+      (c.contracts || []).forEach(ct => {
+        totalWon += Number(ct.premiumWon) || 0;
+        const prod = ct.product || '';
+        if (prod.includes('실손') && silson === 'none') silson = '3';
+        if (prod.includes('4세대')) silson = '4';
+
+        (ct.items || []).forEach(it => {
+          const name = it.name || '';
+          const man = parseAmountTextToManwon(it.amountText);
+
+          if (name.includes('실손')) {
+            if (silson === 'none') silson = '3';
+          }
+          if (name.includes('유사암') || name.includes('소액암')) {
+            similarCancer += man;
+          } else if (name.includes('암') && (name.includes('진단') || name.includes('일반암'))) {
+            cancer += man;
+          }
+
+          if (name.includes('뇌혈관')) {
+            brain += man;
+            brainScope = 'broad';
+          } else if (name.includes('뇌졸중')) {
+            brain += man;
+            if (brainScope !== 'broad') brainScope = 'stroke';
+          } else if (name.includes('뇌출혈')) {
+            brain += man;
+          }
+
+          if (name.includes('허혈성')) {
+            heart += man;
+            heartScope = 'broad';
+          } else if (name.includes('급성심근') || name.includes('심근경색') || name.includes('심장진단')) {
+            heart += man;
+          }
+
+          if (name.includes('주요치료')) majorTreat += man;
+          if (name.includes('수술')) surgery += man;
+          if (name.includes('후유장해')) disability += man;
+          if (name.includes('배상책임')) liability = 'Y';
+          if (name.includes('교통사고처리') || name.includes('변호사선임')) driverIns = '2024';
+        });
+      });
+
+      c.coverage = {
+        ...c.coverage,
+        monthlyPremiumWon: totalWon,
+        silson,
+        cancer,
+        similarCancer,
+        brain,
+        brainScope: brain > 0 ? brainScope : 'broad',
+        heart,
+        heartScope: heart > 0 ? heartScope : 'broad',
+        majorTreat,
+        surgery,
+        disability,
+        liability,
+        driverIns
+      };
+    }
+
+    // 확정 기록된 가입 보험 목록 렌더링
+    function renderContractsList(c) {
+      const list = c.contracts || [];
+      document.getElementById('committedContractCount').textContent = list.length;
+
+      const container = document.getElementById('contractListContainer');
+      if (!list.length) {
+        container.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">아직 확정 적용된 보험이 없습니다. 위에서 캡쳐 이미지를 추출한 뒤 [이 보험 확정 적용]을 눌러주세요.</p>`;
+        return;
+      }
+
+      container.innerHTML = list.map((item, idx) => {
+        const itemsList = item.items || [];
+        const hasRenewable = itemsList.some(it => it.renewable);
+        return `
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded">확정 #${idx + 1}</span>
+                  <span class="text-xs font-extrabold text-blue-600">${item.company || ''}</span>
+                </div>
+                <h4 class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">${item.product}</h4>
+              </div>
+              <div class="flex items-center gap-2 no-print">
+                <span class="text-sm font-extrabold text-slate-900 bg-slate-100 px-3 py-1 rounded-lg">월 ${(item.premiumWon || 0).toLocaleString()}원</span>
+                <button onclick="editCommittedContract(${idx})" class="text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-2.5 py-1.5 rounded-lg transition">
+                  <i class="fa-solid fa-pen-to-square mr-1"></i>수정
+                </button>
+                <button onclick="removeCommittedContract(${idx})" title="삭제" class="text-slate-400 hover:text-rose-600 px-2 py-1.5 text-sm">
+                  <i class="fa-solid fa-trash-can"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="text-xs space-y-1.5">
+              <div class="font-extrabold text-slate-700">보장내역</div>
+              ${hasRenewable ? `<div class="inline-block text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">[갱신형]</div>` : ''}
+              ${itemsList.length ? `
+                <ul class="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden">
+                  ${itemsList.map(sub => `
+                    <li class="flex items-center justify-between gap-3 px-3 py-2 bg-slate-50/50">
+                      <span class="text-slate-800 font-medium">${sub.renewable && !hasRenewable ? '[갱신형] ' : ''}${sub.name}</span>
+                      <span class="font-extrabold text-slate-900 whitespace-nowrap">${sub.amountText}</span>
+                    </li>
+                  `).join('')}
+                </ul>
+              ` : `<p class="text-slate-400">등록된 세부 특약 항목이 없습니다.</p>`}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function calculateAges(birthStr) {
+      if (!birthStr || birthStr.length !== 8) return { manAge: 35, insAge: 35 };
+      const y = Number(birthStr.slice(0, 4));
+      const m = Number(birthStr.slice(4, 6)) - 1;
+      const d = Number(birthStr.slice(6, 8));
+      const birthDate = new Date(y, m, d);
+
+      let manAge = BASE_DATE.getFullYear() - birthDate.getFullYear();
+      const mDiff = BASE_DATE.getMonth() - birthDate.getMonth();
+      if (mDiff < 0 || (mDiff === 0 && BASE_DATE.getDate() < birthDate.getDate())) {
+        manAge--;
+      }
+
+      const sangryeong = new Date(BASE_DATE.getFullYear(), birthDate.getMonth() + 6, birthDate.getDate());
+      let insAge = manAge;
+      if (BASE_DATE >= sangryeong) {
+        insAge = manAge + 1;
+      }
+      return { manAge: Math.max(0, manAge), insAge: Math.max(0, insAge) };
+    }
+
+    function evaluateCurrentGrade(c) {
+      const cov = c.coverage;
+      let score = 0;
+
+      if (cov.silson !== 'none') score += 20;
+      score += Math.min(20, (cov.cancer / 5000) * 20);
+      score += Math.min(10, (cov.similarCancer / 1500) * 10);
+
+      const brainWeight = cov.brainScope === 'broad' ? 1.0 : (cov.brainScope === 'stroke' ? 0.65 : 0.35);
+      score += Math.min(15, ((cov.brain * brainWeight) / 2000) * 15);
+
+      const heartWeight = cov.heartScope === 'broad' ? 1.0 : 0.45;
+      score += Math.min(15, ((cov.heart * heartWeight) / 2000) * 15);
+
+      score += Math.min(8, (cov.majorTreat / 2000) * 8);
+      score += Math.min(4, (cov.surgery / 300) * 4);
+      score += Math.min(4, (cov.disability / 5000) * 4);
+      if (cov.liability === 'Y') score += 2;
+      if (c.driver === 'N' || cov.driverIns === '2024') score += 2;
+      else if (cov.driverIns === 'old') score += 1;
+
+      const finalScore = Math.round(score);
+      let grade = 1;
+      if (finalScore >= 82) grade = 4;
+      else if (finalScore >= 62) grade = 3;
+      else if (finalScore >= 38) grade = 2;
+      else grade = 1;
+
+      return { grade, score: finalScore };
+    }
+
+    function recalculateAndRender() {
+      const c = getCurrentCustomer();
+      const cov = c.coverage;
+      const targetGrade = c.targetGrade || 3;
+      const target = GRADE_TARGETS[targetGrade];
+
+      const { manAge, insAge } = calculateAges(c.birth);
+      document.getElementById('ageDisplay').textContent = `만 ${manAge}세 (보험나이 ${insAge}세)`;
+
+      const minIdeal = (c.income * 0.07).toFixed(1);
+      const maxIdeal = (c.income * 0.10).toFixed(1);
+      document.getElementById('idealPremiumDisplay').textContent = `${minIdeal}만 ~ ${maxIdeal}만원`;
+
+      const won = cov.monthlyPremiumWon || 0;
+      const manFloat = won / 10000;
+      document.getElementById('currentPremiumDisplay').textContent = won > 0 ? `${won.toLocaleString()}원 (약 ${manFloat.toFixed(1)}만원)` : '0원';
+
+      const premBadge = document.getElementById('premiumStatusBadge');
+      if (won === 0) {
+        premBadge.className = 'ml-1.5 px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600';
+        premBadge.textContent = '보험료 미입력';
+      } else if (manFloat > c.income * 0.11) {
+        premBadge.className = 'ml-1.5 px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700';
+        premBadge.textContent = '과다 지출 (다이어트 권장)';
+      } else if (manFloat < c.income * 0.05) {
+        premBadge.className = 'ml-1.5 px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+        premBadge.textContent = '보장 여력 충분';
+      } else {
+        premBadge.className = 'ml-1.5 px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700';
+        premBadge.textContent = '적정 예산 범위';
+      }
+
+      const { grade: curGrade, score } = evaluateCurrentGrade(c);
+      const curInfo = GRADE_TARGETS[curGrade];
+      const badgeEl = document.getElementById('currentGradeBadge');
+      badgeEl.className = `px-3.5 py-1 rounded-full text-sm sm:text-base font-extrabold badge-grade-${curGrade}`;
+      badgeEl.textContent = `${curInfo.label} (${score}점)`;
+      document.getElementById('currentGradeSummary').textContent = curInfo.desc;
+
+      document.querySelectorAll('.target-grade-btn').forEach(btn => {
+        const g = Number(btn.dataset.grade);
+        if (g === targetGrade) {
+          btn.className = 'target-grade-btn px-3 py-2 rounded-xl border-2 border-blue-600 bg-blue-600 text-white text-left shadow-sm transition';
+        } else {
+          btn.className = 'target-grade-btn px-3 py-2 rounded-xl border border-slate-200 bg-white hover:border-blue-300 text-slate-700 text-left transition';
+        }
+      });
+      document.getElementById('targetGradeTitleSpan').textContent = target.label;
+
+      const bars = [
+        {
+          label: '실손의료비',
+          curText: cov.silson === 'none' ? '미가입' : `${cov.silson}세대 실손`,
+          targetText: '필수 유지',
+          pct: cov.silson === 'none' ? 0 : 100,
+          ok: cov.silson !== 'none',
+          warn: cov.silson === '1' ? '구실손 갱신폭탄 주의' : ''
+        },
+        {
+          label: '일반암 진단비',
+          curText: `${cov.cancer.toLocaleString()}만원`,
+          targetText: `${target.cancer.toLocaleString()}만원`,
+          pct: Math.min(100, Math.round((cov.cancer / target.cancer) * 100)),
+          ok: cov.cancer >= target.cancer,
+          warn: cov.cancer < target.cancer ? `${(target.cancer - cov.cancer).toLocaleString()}만원 부족` : ''
+        },
+        {
+          label: '유사암 진단비',
+          curText: `${cov.similarCancer.toLocaleString()}만원`,
+          targetText: `${target.similarCancer.toLocaleString()}만원`,
+          pct: Math.min(100, Math.round((cov.similarCancer / target.similarCancer) * 100)),
+          ok: cov.similarCancer >= target.similarCancer,
+          warn: cov.similarCancer < target.similarCancer ? `${(target.similarCancer - cov.similarCancer).toLocaleString()}만원 부족` : ''
+        },
+        {
+          label: `뇌혈관 진단비 (${cov.brainScope === 'broad' ? '뇌혈관' : cov.brainScope === 'stroke' ? '뇌졸중' : '뇌출혈만'})`,
+          curText: `${cov.brain.toLocaleString()}만원`,
+          targetText: `뇌혈관 ${target.brain.toLocaleString()}만원`,
+          pct: Math.min(100, Math.round((cov.brain / target.brain) * 100)),
+          ok: cov.brain >= target.brain && cov.brainScope === 'broad',
+          warn: cov.brainScope !== 'broad' ? '보장범위 협소(뇌혈관 보완필요)' : (cov.brain < target.brain ? `${(target.brain - cov.brain).toLocaleString()}만원 부족` : '')
+        },
+        {
+          label: `심장 진단비 (${cov.heartScope === 'broad' ? '허혈성' : '급성심근만'})`,
+          curText: `${cov.heart.toLocaleString()}만원`,
+          targetText: `허혈성 ${target.heart.toLocaleString()}만원`,
+          pct: Math.min(100, Math.round((cov.heart / target.heart) * 100)),
+          ok: cov.heart >= target.heart && cov.heartScope === 'broad',
+          warn: cov.heartScope !== 'broad' ? '협심증 제외(허혈성 보완필요)' : (cov.heart < target.heart ? `${(target.heart - cov.heart).toLocaleString()}만원 부족` : '')
+        },
+        {
+          label: '암·순환계 주요치료비',
+          curText: `${cov.majorTreat.toLocaleString()}만원`,
+          targetText: `${target.majorTreat.toLocaleString()}만원`,
+          pct: target.majorTreat === 0 ? 100 : Math.min(100, Math.round((cov.majorTreat / target.majorTreat) * 100)),
+          ok: cov.majorTreat >= target.majorTreat,
+          warn: cov.majorTreat < target.majorTreat ? `${(target.majorTreat - cov.majorTreat).toLocaleString()}만원 부족` : ''
+        },
+        {
+          label: '질병·상해 수술비',
+          curText: `${cov.surgery.toLocaleString()}만원`,
+          targetText: `${target.surgery.toLocaleString()}만원`,
+          pct: Math.min(100, Math.round((cov.surgery / target.surgery) * 100)),
+          ok: cov.surgery >= target.surgery,
+          warn: cov.surgery < target.surgery ? `${(target.surgery - cov.surgery).toLocaleString()}만원 부족` : ''
+        },
+        {
+          label: '일상배상책임 / 운전자보험',
+          curText: `일배책:${cov.liability === 'Y' ? 'O' : 'X'} / 운전자:${cov.driverIns === '2024' ? '최신' : cov.driverIns === 'old' ? '구형' : 'X'}`,
+          targetText: `일배책:O / 운전자:${c.driver === 'Y' ? '최신2억' : '선택'}`,
+          pct: (cov.liability === 'Y' && (c.driver === 'N' || cov.driverIns === '2024')) ? 100 : 50,
+          ok: cov.liability === 'Y' && (c.driver === 'N' || cov.driverIns === '2024'),
+          warn: (cov.liability === 'N' || (c.driver === 'Y' && cov.driverIns !== '2024')) ? '생활필수 특약 보완 필요' : ''
+        }
+      ];
+
+      document.getElementById('coverageBarsContainer').innerHTML = bars.map(b => `
+        <div>
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="font-bold text-slate-700">${b.label}</span>
+            <div>
+              <strong class="${b.ok ? 'text-emerald-700' : 'text-rose-600'}">${b.curText}</strong>
+              <span class="text-slate-400"> / 목표 ${b.targetText}</span>
+            </div>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full progress-bar-fill ${b.ok ? 'bg-emerald-500' : 'bg-blue-600'}" style="width: ${b.pct}%"></div>
+          </div>
+          ${b.warn ? `<p class="text-[11px] text-rose-600 font-semibold mt-0.5"><i class="fa-solid fa-triangle-exclamation mr-1"></i>${b.warn}</p>` : ''}
+        </div>
+      `).join('');
+
+      renderRecommendations(c, targetGrade, insAge);
+    }
+
+    function renderRecommendations(c, targetGrade, insAge) {
+      const cov = c.coverage;
+      const target = GRADE_TARGETS[targetGrade];
+      const isFemale = c.gender === 'F';
+      const isYouth = insAge <= 35;
+      const cards = [];
+
+      if (cov.silson === 'none') {
+        cards.push({
+          tag: '필수 1순위 · 신규가입',
+          tagColor: 'bg-rose-100 text-rose-700',
+          title: '실손의료비 공백 즉시 보완 (단독실손)',
+          productName: '삼성화재 / DB손해보험 / 현대해상 「4세대 실손의료비보험」 (표준형·단독)',
+          planMeta: '1년 자동갱신 · 5년 재가입 / 월 예상 약 1.2만~1.8만원',
+          reason: '현재 실손의료비가 전혀 없어 고액 입원·비급여 도수·MRI 치료 시 병원비 전액 본인 부담 위험이 큽니다.',
+          riders: [
+            { name: '질병·상해 급여 입원/통원 의료비', amount: '연간 5,000만원 한도', term: '1년갱신/5년재가입', note: '급여 80% 보장' },
+            { name: '질병·상해 비급여 입원/통원 의료비', amount: '연간 5,000만원 한도', term: '1년갱신/5년재가입', note: '비급여 70% 보장' },
+            { name: '3대 비급여 특약 (도수·체외충격파 / 주사료 / MRI)', amount: '350만 / 250만 / 300만원', term: '1년갱신/5년재가입', note: '필수 선택특약 3종 모두 탑재' }
+          ]
+        });
+      } else if (cov.silson === '1' || cov.silson === '2' || cov.silson === '3') {
+        cards.push({
+          tag: '유지 / 전환 진단',
+          tagColor: 'bg-amber-100 text-amber-800',
+          title: `기존 ${cov.silson}세대 실손의료비 유지 및 갱신 관리 전략`,
+          productName: `현재 보유 계약 유지 (갱신 부담 시 기존 보험사 「4세대 실손 계약전환 특약」 활용)`,
+          planMeta: '기존 계약 유지 권장 / 비급여 청구 빈도에 따라 전환 비교',
+          reason: `보유 중인 ${cov.silson}세대 실손(도수 350만·MRI 300만·주사료 250만 등)은 자기부담금 비율이 최신 4세대보다 유리하므로 가급적 해지하지 않고 유지하는 것이 유리합니다.`,
+          riders: [
+            { name: '질병·상해 입원의료비', amount: '5,000만원 한도 유지', term: '기존 갱신주기 유지', note: '절대 해지 주의' },
+            { name: '비급여 3종 (도수·MRI·주사료)', amount: '350만 / 300만 / 250만원', term: '기존 갱신주기 유지', note: '갱신폭 과다 시에만 4세대 전환 검토' }
+          ]
+        });
+      }
+
+      const gapCancer = Math.max(0, target.cancer - cov.cancer);
+      const gapSimilar = Math.max(0, target.similarCancer - cov.similarCancer);
+      const needBroadBrain = cov.brain < target.brain || cov.brainScope !== 'broad';
+      const needBroadHeart = cov.heart < target.heart || cov.heartScope !== 'broad';
+      const gapMajor = Math.max(0, target.majorTreat - cov.majorTreat);
+      const gapSurgery = Math.max(0, target.surgery - cov.surgery);
+      const gapDisability = Math.max(0, target.disability - cov.disability);
+
+      if (gapCancer > 0 || gapSimilar > 0 || needBroadBrain || needBroadHeart || gapMajor > 0 || gapSurgery > 0) {
+        let recProduct = '';
+        if (isYouth) {
+          recProduct = '현대해상 「굿앤굿스타 종합보험」 또는 KB손해보험 「5.10.10 플러스 건강보험」 (해약환급금 미지급형)';
+        } else if (isFemale) {
+          recProduct = '한화손해보험 「시그니처 여성건강보험 3.0」 또는 DB손해보험 「나에게 맞춘 건강보험」 (해약환급금 미지급형)';
+        } else {
+          recProduct = 'DB손해보험 「5.10.10 플러스 종합건강보험」 또는 메리츠화재 「또또사랑 무해지 종합건강보험」';
+        }
+
+        const riders = [];
+        if (gapCancer > 0) {
+          riders.push({ name: '일반암 진단비 (유사암 제외)', amount: `${gapCancer.toLocaleString()}만원`, term: '20년납 90세(또는 100세)만기', note: '비갱신형 · 납입면제 적용' });
+        }
+        if (gapSimilar > 0) {
+          riders.push({ name: '유사암 진단비 (갑상선·기타피부·제자리암·경계성종양)', amount: `${gapSimilar.toLocaleString()}만원`, term: '20년납 90세만기', note: '일반암 연계 한도 최대 탑재' });
+        }
+        if (needBroadBrain) {
+          const addBrain = cov.brainScope === 'broad' ? Math.max(0, target.brain - cov.brain) : target.brain;
+          riders.push({ name: '뇌혈관질환 진단비 (I60~I69 전체 보장)', amount: `${addBrain.toLocaleString()}만원`, term: '20년납 90세만기', note: '뇌출혈·뇌졸중보다 넓은 최상위 범위' });
+        }
+        if (needBroadHeart) {
+          const addHeart = cov.heartScope === 'broad' ? Math.max(0, target.heart - cov.heart) : target.heart;
+          riders.push({ name: '허혈성심장질환 진단비 (협심증 I20 포함)', amount: `${addHeart.toLocaleString()}만원`, term: '20년납 90세만기', note: '급성심근경색만 있는 구형 한계 보완' });
+        }
+        if (gapMajor > 0) {
+          riders.push({ name: '암·순환계 주요치료비 (비급여 표적항암·중입자·스텐트)', amount: `연간 ${gapMajor.toLocaleString()}만원 (최대 5~10년)`, term: '20년납 90세만기', note: '2026년 필수 핵심 치료비 특약' });
+        }
+        if (gapSurgery > 0) {
+          riders.push({ name: '질병·상해 1~5종 수술비 + N대 질병수술비', amount: `종별 최대 ${gapSurgery.toLocaleString()}만원`, term: '20년납 90세만기', note: '용종·백내장·관절 등 반복 수술 방어' });
+        }
+        if (gapDisability > 0) {
+          riders.push({ name: '상해·질병 3% 이상 후유장해', amount: `${gapDisability.toLocaleString()}만원`, term: '20년납 80세(또는 90세)만기', note: '디스크·인공관절·장해등급 비례지급' });
+        }
+
+        cards.push({
+          tag: `${target.name} 핵심 종합설계`,
+          tagColor: 'bg-blue-100 text-blue-700',
+          title: '부족한 3대 진단비 · 최신 주요치료비 · 수술비 맞춤형 세팅',
+          productName: recProduct,
+          planMeta: '비갱신형 · 해약환급금 미지급형(표준형 대비 약 25~30% 저렴) · 3대질병 납입면제형',
+          reason: `현재 부족한 ${target.label} 기준을 한 번에 채우기 위해 비갱신형 종합건강보험에 아래 특약 조합을 탑재하는 것을 권장합니다.`,
+          riders
+        });
+      }
+
+      if ((c.driver === 'Y' && cov.driverIns !== '2024') || cov.liability === 'N') {
+        const riders = [];
+        if (c.driver === 'Y' && cov.driverIns !== '2024') {
+          riders.push(
+            { name: '교통사고처리지원금 (중상해·스쿨존·6주미만 포함)', amount: '2억원 한도', term: '20년납 20년만기 (비갱신)', note: '형사합의금 실손 비례보상' },
+            { name: '자동차사고 변호사선임비용 (경찰조사 단계 포함)', amount: '5,000만원 한도', term: '20년납 20년만기', note: '약식기소·불송치 경찰조사 보장 필수' },
+            { name: '자동차사고 벌금 (대인 3천만 / 대물 500만)', amount: '최대 3,000만원', term: '20년납 20년만기', note: '스쿨존 벌금 한도 포함' }
+          );
+        }
+        if (cov.liability === 'N') {
+          riders.push(
+            { name: '가족일상생활중배상책임 (누수·자녀파손·반려견)', amount: '1억원 한도 (자기부담금 2~50만)', term: '20년납 20년만기', note: '가구당 1개 필수 생활특약' }
+          );
+        }
+
+        cards.push({
+          tag: '생활·법률 필수 방어',
+          tagColor: 'bg-emerald-100 text-emerald-700',
+          title: '최신 운전자보험 및 가족일상배상책임 세팅',
+          productName: 'DB손해보험 「참좋은운전자상해보험」 또는 KB손해보험 「KB 다드림 운전자상해보험」',
+          planMeta: '20년납 20년만기 비갱신형 / 월 예상 약 1.2만~1.8만원',
+          reason: '교통사고 형사합의금 2억 한도 및 경찰조사 단계 변호사 선임비용, 일상생활 배상책임을 최소 보험료로 완벽히 방어합니다.',
+          riders
+        });
+      }
+
+      if (!cards.length) {
+        cards.push({
+          tag: '목표 등급 달성 완료',
+          tagColor: 'bg-emerald-100 text-emerald-800',
+          title: `현재 보유 계약만으로 [${target.label}] 기준을 모두 충족했습니다!`,
+          productName: '기존 보유 계약 유지 권장 (추가 가입 불필요)',
+          planMeta: '정기 점검 및 보험금 청구 누락 확인 권장',
+          reason: '실손의료비, 3대 진단비 범위, 주요치료비 및 생활 특약이 선택하신 목표 등급 기준 이상으로 잘 구성되어 있습니다.',
+          riders: [
+            { name: '기존 계약 유지 관리', amount: '전 담보 충족', term: '유지', note: '상령일(생일+6개월) 전후 정기 리체크' }
+          ]
+        });
+      }
+
+      document.getElementById('recommendationsContainer').innerHTML = cards.map(card => `
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${card.tagColor}">${card.tag}</span>
+            <span class="text-xs font-semibold text-slate-500">${card.planMeta}</span>
+          </div>
+
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">${card.title}</h3>
+            <div class="mt-2 bg-blue-50/80 border border-blue-200 rounded-xl px-3.5 py-2.5">
+              <div class="text-[11px] font-bold text-blue-700">추천 보험상품명</div>
+              <div class="text-sm font-extrabold text-slate-900 mt-0.5">${card.productName}</div>
+            </div>
+          </div>
+
+          <p class="text-xs text-slate-600 leading-relaxed">${card.reason}</p>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="py-2 px-3 font-extrabold">추천 담보(특약)명</th>
+                  <th class="py-2 px-3 font-extrabold whitespace-nowrap">추천 가입금액</th>
+                  <th class="py-2 px-3 font-extrabold whitespace-nowrap">납기 / 만기</th>
+                  <th class="py-2 px-3 font-extrabold">설계 포인트</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${card.riders.map(r => `
+                  <tr class="hover:bg-slate-50">
+                    <td class="py-2 px-3 font-bold text-slate-800">${r.name}</td>
+                    <td class="py-2 px-3 font-extrabold text-blue-700 whitespace-nowrap">${r.amount}</td>
+                    <td class="py-2 px-3 text-slate-600 whitespace-nowrap">${r.term}</td>
+                    <td class="py-2 px-3 text-slate-500">${r.note}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function copyKakaoReport() {
+      const c = getCurrentCustomer();
+      const cov = c.coverage;
+      const { grade, score } = evaluateCurrentGrade(c);
+      const curInfo = GRADE_TARGETS[grade];
+      const targetInfo = GRADE_TARGETS[c.targetGrade || 3];
+      const { manAge, insAge } = calculateAges(c.birth);
+
+      const contractText = (c.contracts || []).map(ct => {
+        const lines = (ct.items || []).map(it => `  · ${it.renewable ? '[갱신형] ' : ''}${it.name} ${it.amountText}`).join('\n');
+        return `▶ ${ct.product} (월 ${(ct.premiumWon || 0).toLocaleString()}원)\n${lines}`;
+      }).join('\n');
+
+      const recEls = document.querySelectorAll('#recommendationsContainer > div');
+      const recLines = Array.from(recEls).map((el, i) => {
+        const title = el.querySelector('h3')?.textContent || '';
+        const prod = el.querySelector('.bg-blue-50\\/80 .font-extrabold')?.textContent || '';
+        const rows = Array.from(el.querySelectorAll('tbody tr')).map(tr => {
+          const tds = tr.querySelectorAll('td');
+          return `   - ${tds[0]?.textContent}: ${tds[1]?.textContent} (${tds[2]?.textContent})`;
+        }).join('\n');
+        return `${i + 1}. ${title}\n   ■ 추천상품: ${prod}\n${rows}`;
+      }).join('\n\n');
+
+      const text = `[${c.name} 맞춤 보장분석 리포트 (2026.12 기준)]
+■ 고객정보: 만 ${manAge}세 (보험나이 ${insAge}세) / 현재 월 보험료 ${(cov.monthlyPremiumWon || 0).toLocaleString()}원
+■ 현재 보장등급: ${curInfo.label} (${score}점)
+■ 설정 목표등급: ${targetInfo.label}
+
+[현재 가입 보험 및 보장내역]
+${contractText || '- 등록된 상세 계약 내역 없음'}
+
+[목표 등급 달성을 위한 추천상품 및 상세 설계안]
+${recLines}
+
+궁금하신 점 편하게 답장 주시면 상세 설계서로 안내해 드리겠습니다!`;
+
+      navigator.clipboard.writeText(text).then(() => {
+        showToast('카카오톡 상담용 상세 리포트가 클립보드에 복사되었습니다!');
+      });
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        t.classList.add('opacity-0');
+      }, 3200);
+    }
+
+    init();
+  </script>
+</body>
+</html>
